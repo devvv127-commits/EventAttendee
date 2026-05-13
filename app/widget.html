@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Assign Records to Event</title>
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/css/tabler.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      body {
+        background: #f8f9fa;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Inter', sans-serif;
+        font-size: 15px;
+      }
+      .card-md {
+        max-width: 400px;
+        margin: 48px auto;
+        border-radius: 1.1rem;
+        box-shadow: 0 4px 32px rgba(24, 144, 255, 0.10);
+        border: none;
+        padding: 2rem 1.5rem 1.5rem 1.5rem;
+        background: #fff;
+        transition: box-shadow 0.3s;
+      }
+      .card-md:hover {
+        box-shadow: 0 8px 40px rgba(24, 144, 255, 0.15);
+      }
+      .h2 {
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        font-size: 1.35rem;
+        letter-spacing: -0.5px;
+        color: #222;
+      }
+      .form-label {
+        font-weight: 600;
+        margin-bottom: .35rem;
+        font-size: 0.98rem;
+        color: #222;
+      }
+      .form-control, .form-select {
+        border-radius: .45rem;
+        font-size: 0.97rem;
+        min-height: 2.3rem;
+        padding: 0.55rem 0.9rem;
+        border: 1px solid #e3e6ed;
+        background: #fff;
+        color: #222;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .form-control:focus, .form-select:focus {
+        box-shadow: 0 0 0 2px #206bc433;
+        border-color: #206bc4;
+        background: #f8fbff;
+      }
+      .form-footer .btn-primary {
+        font-size: 1.05rem;
+        font-weight: 600;
+        border-radius: .45rem;
+        padding: .7em 0;
+        background: #206bc4;
+        border: none;
+        margin-top: 0.5rem;
+        transition: background 0.2s, transform 0.2s;
+        box-shadow: 0 2px 8px rgba(32,107,196,0.07);
+      }
+      .form-footer .btn-primary:disabled {
+        background: #b5c7d3;
+        cursor: not-allowed;
+      }
+      .form-footer .btn-primary:not(:disabled):hover {
+        background: #155a9c;
+        transform: translateY(-2px) scale(1.03);
+      }
+      #resultMsg {
+        font-size: 0.97rem;
+        margin-top: 1.1rem;
+      }
+      #remainingCapacity {
+        font-size: 0.97rem;
+        margin-bottom: 0.7rem;
+        color: #206bc4;
+        font-weight: 500;
+      }
+      /* Modal & Alert Enhancements */
+      .modal {
+        transition: opacity 0.3s;
+      }
+      .modal.fade {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .modal.show {
+        opacity: 1;
+        pointer-events: auto;
+        animation: fadeInScale 0.35s cubic-bezier(.4,0,.2,1);
+      }
+      @keyframes fadeInScale {
+        0% { opacity: 0; transform: scale(0.95);}
+        100% { opacity: 1; transform: scale(1);}
+      }
+      .modal-content {
+        border-radius: 1rem;
+        box-shadow: 0 8px 32px rgba(32,107,196,0.12);
+        border: none;
+      }
+      .modal-status {
+        height: 4px;
+        border-radius: 1rem 1rem 0 0;
+        margin-bottom: 0.5rem;
+      }
+      .modal-status.bg-success { background: #4caf50; }
+      .modal-status.bg-danger { background: #d32f2f; }
+      .modal-status.bg-info { background: #206bc4; }
+      .modal-title {
+        font-weight: 600;
+        color: #222;
+      }
+      .modal-body {
+        font-size: 1.05rem;
+        color: #333;
+        padding-top: 0.5rem;
+        padding-bottom: 1.2rem;
+        text-align: center;
+      }
+      .spinner {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
+        border: 3px solid #e3e6ed;
+        border-top: 3px solid #206bc4;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-bottom: 0.7rem;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg);}
+        100% { transform: rotate(360deg);}
+      }
+      @media (max-width: 600px) {
+        .card-md { 
+          max-width: 98vw; 
+          padding: 1.1rem 0.5rem 1.1rem 0.5rem;
+        }
+        .h2 { font-size: 1.05rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-tight py-4">
+      <div class="card card-md">
+        <div class="card-body p-0">
+          <h2 class="h2 text-center mb-4" id="pageTitle">Assign Records to Event</h2>
+          <form id="attendeeForm" autocomplete="off">
+            <div id="eventLoadingSpinner" style="text-align:center; margin-bottom:1rem; display:none;">
+              <div class="spinner"></div>
+              <div style="font-size:0.97rem; color:#888;">Loading events...</div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label" for="eventPicklist">Select Event</label>
+              <select id="eventPicklist" name="eventPicklist" class="form-select" required>
+                <option value="">Loading events...</option>
+              </select>
+              <div id="remainingCapacity"></div>
+            </div>
+            <div class="form-footer">
+              <button type="submit" id="submitBtn" class="btn btn-primary w-100" disabled>
+                Assign to Event
+              </button>
+            </div>
+          </form>
+          <div id="resultMsg" class="mt-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enhanced Modal for messages -->
+    <div class="modal modal-blur fade" id="messageModal" tabindex="-1" style="display:none;" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <div class="modal-status" id="modalStatus"></div>
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTitle">Message</h5>
+          </div>
+          <div class="modal-body" id="modalBody">
+            <!-- Message goes here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabler JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/js/tabler.min.js"></script>
+    <!-- Zoho Widget SDK -->
+    <script src="https://live.zwidgets.com/js-sdk/1.2/ZohoEmbededAppSDK.min.js"></script>
+    <script>
+      let selectedRecords = [];
+      let eventsList = [];
+      let eventCapacities = {}; // {eventId: {capacity, remaining}}
+      let isSubmitting = false; // Flag to prevent duplicate submissions
+      
+      // Module configuration - maps module names to their field configurations
+      const moduleConfig = {
+        "Leads": {
+          entity: "Leads",
+          nameFields: ["Full_Name", "Name", "First_Name", "Last_Name"],
+          emailField: "Email",
+          phoneField: "Phone",
+          relationshipField: "Lead",
+          displayName: "Lead",
+          pluralDisplayName: "Leads"
+        },
+        "Contacts": {
+          entity: "Contacts", 
+          nameFields: ["Full_Name", "Name", "First_Name", "Last_Name"],
+          emailField: "Email",
+          phoneField: "Phone",
+          relationshipField: "Contact",
+          displayName: "Contact",
+          pluralDisplayName: "Contacts"
+        },
+        "Accounts": {
+          entity: "Accounts",
+          nameFields: ["Account_Name", "Name"],
+          emailField: "Email",
+          phoneField: "Phone",
+          relationshipField: "Account", 
+          displayName: "Account",
+          pluralDisplayName: "Accounts"
+        },
+        "Deals": {
+          entity: "Deals",
+          nameFields: ["Deal_Name", "Name"],
+          emailField: "Email", // Deals might not have email
+          phoneField: "Phone", // Deals might not have phone
+          relationshipField: "Deal",
+          displayName: "Deal", 
+          pluralDisplayName: "Deals"
+        },
+        "Potentials": {
+          entity: "Potentials",
+          nameFields: ["Potential_Name", "Name"],
+          emailField: "Email",
+          phoneField: "Phone", 
+          relationshipField: "Potential",
+          displayName: "Potential",
+          pluralDisplayName: "Potentials"
+        }
+      };
+      
+      let currentModule = null;
+      let currentConfig = null;
+
+      // Try to detect module by attempting to fetch the record from known modules
+      function guessModuleFromRecord(recordId) {
+        return new Promise(function(resolve) {
+          if (!recordId) return resolve(null);
+          const moduleKeys = Object.keys(moduleConfig);
+          // iterate sequentially to avoid rate-limit bursts
+          let i = 0;
+          function tryNext() {
+            if (i >= moduleKeys.length) return resolve(null);
+            const key = moduleKeys[i++];
+            const entityName = moduleConfig[key].entity;
+            ZOHO.CRM.API.getRecord({ Entity: entityName, RecordID: recordId })
+              .then(function(resp) {
+                if (resp && resp.data && resp.data.length > 0) {
+                  console.log('Module detected: ' + key);
+                  resolve({ moduleName: key, config: moduleConfig[key] });
+                } else {
+                  tryNext();
+                }
+              })
+              .catch(function(err) {
+                // on error, try next
+                tryNext();
+              });
+          }
+          tryNext();
+        });
+      }
+
+      // Function to get record name from various possible fields
+      function getRecordName(record, config) {
+        for (let field of config.nameFields) {
+          if (record[field]) {
+            return record[field];
+          }
+        }
+        // Fallback: combine first and last name if available
+        if (record.First_Name && record.Last_Name) {
+          return `${record.First_Name} ${record.Last_Name}`;
+        }
+        return record.id || "Unknown";
+      }
+
+      // Function to get email from record
+      function getRecordEmail(record, config) {
+        return record[config.emailField] || "";
+      }
+
+      // Function to get phone from record  
+      function getRecordPhone(record, config) {
+        return record[config.phoneField] || "";
+      }
+
+      // Function to get the correct lookup field name for Event_Attendees based on module
+      function getLookupFieldForModule(moduleName) {
+        const fieldMapping = {
+          "Contacts": "Client",        // Contacts map to Client field
+          "Accounts": "Accounts",      // Accounts map to Accounts field
+          "Leads": "Lead",             // Leads map to Lead field
+          "Deals": "Deal",             // Deals map to Deal field
+          "Potentials": "Potential"    // Potentials map to Potential field
+        };
+        return fieldMapping[moduleName] || moduleName.slice(0, -1); // Fallback: remove 's' from plural
+      }
+
+      // Function to update UI text based on current module
+      function updateUIText() {
+        if (!currentConfig) return;
+        
+        document.getElementById('pageTitle').textContent = `Assign ${currentConfig.pluralDisplayName} to Event`;
+        document.getElementById('submitBtn').textContent = `Assign to Event`;
+      }
+
+      // Try to determine an event's start date from common field names or any parseable value.
+      function getEventStartDate(event) {
+        const candidates = [
+            'Start_Date_Time',
+            'Start_Date',
+            'Event_Start_Date',
+            'Event_Start_Time',
+            'Event_End_Time',
+            'StartDate',
+            'Start_Time',
+            'Start_Date_Time__c'
+        ];
+
+        for (let key of candidates) {
+          if (event[key]) {
+            const d = new Date(event[key]);
+            if (!isNaN(d.getTime())) return d;
+          }
+        }
+
+        // Fallback: scan all fields for a parseable date-like value (simple heuristic)
+        for (let key in event) {
+          if (!event.hasOwnProperty(key)) continue;
+          const val = event[key];
+          if (typeof val === 'string' && /\d{4}-\d{2}-\d{2}/.test(val)) {
+            const d = new Date(val);
+            if (!isNaN(d.getTime())) return d;
+          }
+        }
+
+        return null;
+      }
+
+      // Fetch and display events with remaining capacity
+      function loadEvents() {
+        document.getElementById('eventLoadingSpinner').style.display = 'block'; // Show spinner
+        const picklist = document.getElementById('eventPicklist');
+        picklist.disabled = true;
+        // Only show events whose start time is in the future
+        ZOHO.CRM.API.getAllRecords({
+          Entity: "Event",
+          sort_order: "asc",
+          per_page: 200 // adjust as needed
+  }).then(function(data){
+          const picklist = document.getElementById('eventPicklist');
+          picklist.innerHTML = '<option value="">Select Event</option>';
+          eventCapacities = {};
+          if(data && data.data && data.data.length > 0){
+            let filteredEvents = data.data.filter(event => {
+              // Use helper to detect start date from multiple possible fields
+              const start = getEventStartDate(event);
+              if (!start) return false;
+              return start >= new Date();
+            });
+
+            let eventPromises = filteredEvents.map(event => {
+              let eventId = event.id;
+              // Use the Event module's Maximum_Capacity field (Number). Fallback to null when not set.
+              let capacity = event.Maximum_Capacity === null || event.Maximum_Capacity === "" || event.Maximum_Capacity === undefined ? null : Number(event.Maximum_Capacity);
+              return ZOHO.CRM.API.searchRecord({
+                Entity: "Event_Attendees",
+                Type: "criteria",
+                Query: `(Event:equals:${eventId})`
+              }).then(function(attendeeData){
+                let attendeeCount = (attendeeData && attendeeData.data) ? attendeeData.data.length : 0;
+                let remaining = capacity === null ? null : Math.max(0, capacity - attendeeCount);
+                eventCapacities[eventId] = { capacity, remaining };
+                // Event module's display name field may be named differently; prefer `Event` (API name) then `Name`, then id
+                const displayName = event.Event || event.Name || event.id;
+                return {
+                  id: eventId,
+                  name: displayName,
+                  capacity,
+                  remaining
+                };
+              });
+            });
+
+            Promise.all(eventPromises).then(eventsWithCap => {
+              let filteredEvents = eventsWithCap.filter(ev => ev.capacity === null || ev.remaining > 0);
+              if(filteredEvents.length > 0){
+                filteredEvents.forEach(event => {
+                  let capText = event.capacity === null ? "Unlimited" : `${event.remaining} / ${event.capacity} left`;
+                  picklist.innerHTML += `<option value="${event.id}">${event.name} (${capText})</option>`;
+                });
+              } else {
+                picklist.innerHTML = '<option value="">No Events with Capacity</option>';
+              }
+              updateRemainingCapacity();
+              enableSubmit();
+            });
+          } else {
+            picklist.innerHTML = '<option value="">No Active Events Found</option>';
+            updateRemainingCapacity();
+            enableSubmit();
+          }
+          document.getElementById('eventLoadingSpinner').style.display = 'none'; // Hide spinner
+          picklist.disabled = false;
+        }).catch(function(err){
+          console.error('Failed to load events:', err);
+          const picklist = document.getElementById('eventPicklist');
+          picklist.innerHTML = '<option value="">No Active Events Found</option>';
+          document.getElementById('eventLoadingSpinner').style.display = 'none';
+          picklist.disabled = false;
+          showAlert('Failed to load events. Please try again.', 'danger');
+        });
+      }
+
+      // Show remaining capacity for selected event
+      function updateRemainingCapacity() {
+        const picklist = document.getElementById('eventPicklist');
+        const eventId = picklist.value;
+        const infoDiv = document.getElementById('remainingCapacity');
+        // Commented out capacity display for now
+        // if(eventId && eventCapacities[eventId]) {
+        //   let cap = eventCapacities[eventId].capacity;
+        //   let rem = eventCapacities[eventId].remaining;
+        //   if(cap === null) {
+        //     infoDiv.innerHTML = `<span style="color:#388e3c;font-weight:600;">Capacity: Unlimited</span>`;
+        //   } else {
+        //     let warn = "";
+        //     if (selectedRecords.length > rem) {
+        //       warn = `<div style="color:#d32f2f;font-size:0.97rem;margin-top:0.3em;">
+        //                 <span class="ti ti-alert-triangle" style="vertical-align:middle;"></span>
+        //                 You selected <b>${selectedRecords.length}</b> ${currentConfig ? currentConfig.pluralDisplayName.toLowerCase() : 'records'}, but only <b>${rem}</b> spot${rem===1?"":"s"} left.<br>
+        //                 Please reduce your selection.
+        //               </div>`;
+        //     }
+        //     infoDiv.innerHTML = `<span style="color:#206bc4;font-weight:600;">
+        //       Capacity: ${cap} &nbsp;|&nbsp; Remaining: ${rem}
+        //     </span>${warn}`;
+        //   }
+        // } else {
+          infoDiv.textContent = "";
+        // }
+      }
+
+      function enableSubmit() {
+        const eventId = document.getElementById('eventPicklist').value;
+        let canSubmit = false;
+        let errorMsg = "";
+        if(eventId && eventCapacities[eventId]) {
+          let cap = eventCapacities[eventId].capacity;
+          let rem = eventCapacities[eventId].remaining;
+          if (cap === null) {
+            canSubmit = selectedRecords.length > 0;
+          } else if (selectedRecords.length > rem) {
+            canSubmit = false;
+            let recordType = currentConfig ? currentConfig.pluralDisplayName.toLowerCase() : 'records';
+            errorMsg = `You selected <b>${selectedRecords.length}</b> ${recordType}, but only <b>${rem}</b> spot${rem===1?"":"s"} left.`;
+          } else if (selectedRecords.length > 0 && rem >= selectedRecords.length) {
+            canSubmit = true;
+          }
+        }
+        document.getElementById('submitBtn').disabled = !canSubmit;
+
+        // Show popup if error
+        if(errorMsg) {
+          showAlert(
+            `<span class="ti ti-alert-triangle" style="color:#d32f2f;font-size:1.2em;vertical-align:middle;"></span>
+            <span style="color:#d32f2f;font-weight:500;">&nbsp;${errorMsg}</span>`,
+            "danger"
+          );
+        } else {
+          hideAlert();
+        }
+      }
+
+      // Modal helpers
+      function showAlert(message, type = "success") {
+        const modalStatus = document.getElementById('modalStatus');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        if(type === "success") {
+          modalStatus.className = "modal-status bg-success";
+          modalTitle.innerHTML = "Success";
+        } else if(type === "danger") {
+          modalStatus.className = "modal-status bg-danger";
+          modalTitle.innerHTML = "Error";
+        } else {
+          modalStatus.className = "modal-status bg-info";
+          modalTitle.innerHTML = "Info";
+        }
+        // Add spinner for info/loading
+        if(type === "info" && message.toLowerCase().includes("creating")) {
+          modalBody.innerHTML = `<div class="spinner"></div><div>${message}</div>`;
+        } else {
+          modalBody.innerHTML = message;
+        }
+        const modal = document.getElementById('messageModal');
+        modal.style.display = "block";
+        setTimeout(() => modal.classList.add("show"), 10);
+        document.body.classList.add("modal-open");
+
+        // Auto close error/info popup after 2.5 seconds (except loading/info with spinner)
+        if ((type === "danger" || (type === "info" && !message.toLowerCase().includes("creating")))) {
+          setTimeout(hideAlert, 2500);
+        }
+      }
+      function hideAlert() {
+        const modal = document.getElementById('messageModal');
+        modal.classList.remove("show");
+        setTimeout(() => { modal.style.display = "none"; }, 300);
+        document.body.classList.remove("modal-open");
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('eventPicklist').addEventListener('change', function() {
+          updateRemainingCapacity();
+          enableSubmit();
+        });
+
+        document.getElementById('attendeeForm').addEventListener('submit', function(e) {
+          e.preventDefault();
+          
+          // Prevent duplicate submissions
+          if (isSubmitting) {
+            console.log('SUBMISSION GUARD', 'Form submission already in progress - ignoring duplicate submit');
+            return;
+          }
+          isSubmitting = true;
+          
+          console.log('FORM SUBMIT INITIATED', {
+            eventPicklistValue: document.getElementById('eventPicklist').value,
+            selectedRecords,
+            currentModule,
+            currentConfig: currentConfig ? currentConfig.pluralDisplayName : null
+          });
+          
+          const eventId = document.getElementById('eventPicklist').value;
+          if (!eventId) {
+            console.log('VALIDATION FAILED', 'No event selected');
+            isSubmitting = false;
+            showAlert('Please select an event before assigning records.', 'danger');
+            return;
+          }
+          if (!selectedRecords || selectedRecords.length === 0) {
+            console.log('VALIDATION FAILED', 'No records selected');
+            isSubmitting = false;
+            showAlert('No records selected. Please select records to assign to the event.', 'danger');
+            return;
+          }
+          if (!currentConfig) {
+            console.log('VALIDATION FAILED', 'currentConfig is null');
+            isSubmitting = false;
+            console.error('currentConfig is null. PageLoad likely did not include EntityName/Module.');
+            showAlert('Could not detect the originating module. Please open this widget from the module list or record view (e.g., Leads or Contacts) and try again.', 'danger');
+            return;
+          }
+
+          // Check remaining capacity before submit
+          let cap = eventCapacities[eventId].capacity;
+          let rem = eventCapacities[eventId].remaining;
+          if(cap !== null && rem < selectedRecords.length) {
+            let recordType = currentConfig.pluralDisplayName.toLowerCase();
+            console.log('CAPACITY CHECK FAILED', { capacity: cap, remaining: rem, selected: selectedRecords.length });
+            isSubmitting = false;
+            showAlert(`Event capacity reached or not enough space for all selected ${recordType}.`, "danger");
+            return;
+          }
+
+          console.log('ALL VALIDATIONS PASSED', 'Starting attendee creation process');
+          showAlert("Creating Event Attendees...", "info");
+
+          // Get the correct lookup field name for Event_Attendees
+          const lookupFieldName = getLookupFieldForModule(currentModule);
+          console.log('LOOKUP FIELD DETERMINED', lookupFieldName);
+
+          // Step 1: Fetch event details first to get event name for second-layer check
+          console.log('STEP 1 START', `Fetching event details for: ${eventId}`);
+          ZOHO.CRM.API.getRecord({
+            Entity: "Event",
+            RecordID: eventId
+          }).then(function(eventResp) {
+            console.log('STEP 1 COMPLETE', 'Event details received');
+            if (eventResp && eventResp.data && eventResp.data.length > 0) {
+              const eventRecord = eventResp.data[0];
+              const eventName = eventRecord.Name || eventRecord.Event_ID || eventRecord.id;
+              console.log('EVENT NAME FOR DUPLICATE CHECK', eventName);
+
+              // Build duplicate check promises for each selected record
+              let duplicateCheckPromises = selectedRecords.map(recordId => {
+                const lookupFieldName = getLookupFieldForModule(currentModule);
+                
+                console.log('DUPLICATE CHECK - LAYER 1 START', { recordId, lookupFieldName, eventId });
+                
+                // Layer 1: Check by Event ID + Lookup Field
+                return ZOHO.CRM.API.searchRecord({
+                  Entity: "Event_Attendees",
+                  Type: "criteria",
+                  Query: `(Event:equals:${eventId}) AND (${lookupFieldName}:equals:${recordId})`
+                }).then(resp => {
+                  console.log(`LAYER 1 SEARCH RESPONSE FOR ${recordId}`, resp);
+                  const foundDuplicate = resp && resp.data && resp.data.length > 0;
+                  console.log(`LAYER 1 DUPLICATE CHECK RESULT FOR ${recordId}`, { found: foundDuplicate, count: resp && resp.data ? resp.data.length : 0 });
+                  
+                  // If found in layer 1, return immediately
+                  if (foundDuplicate) {
+                    return { recordId, exists: true, data: resp.data };
+                  }
+                  
+                  // Layer 2: If not found, check by Event Name + Lookup Field
+                  console.log('DUPLICATE CHECK - LAYER 2 START', { recordId, lookupFieldName, eventName });
+                  
+                  return ZOHO.CRM.API.searchRecord({
+                    Entity: "Event_Attendees",
+                    Type: "criteria",
+                    Query: `(Event_Name:equals:${eventName}) AND (${lookupFieldName}:equals:${recordId})`
+                  }).then(resp2 => {
+                    console.log(`LAYER 2 SEARCH RESPONSE FOR ${recordId}`, resp2);
+                    const foundDuplicateLayer2 = resp2 && resp2.data && resp2.data.length > 0;
+                    console.log(`LAYER 2 DUPLICATE CHECK RESULT FOR ${recordId}`, { found: foundDuplicateLayer2, count: resp2 && resp2.data ? resp2.data.length : 0 });
+                    
+                    if (foundDuplicateLayer2) {
+                      return { recordId, exists: true, data: resp2.data };
+                    }
+                    
+                    return { recordId, exists: false, data: [] };
+                  }).catch(err2 => {
+                    console.log(`LAYER 2 DUPLICATE CHECK ERROR FOR ${recordId}`, err2);
+                    return { recordId, exists: false, data: [] };
+                  });
+                }).catch(err => {
+                  console.log(`LAYER 1 DUPLICATE CHECK ERROR FOR ${recordId}`, err);
+                  // If layer 1 fails, attempt layer 2
+                  console.log('DUPLICATE CHECK - LAYER 2 START (after layer 1 error)', { recordId, eventName });
+                  
+                  return ZOHO.CRM.API.searchRecord({
+                    Entity: "Event_Attendees",
+                    Type: "criteria",
+                    Query: `(Event_Name:equals:${eventName}) AND (${getLookupFieldForModule(currentModule)}:equals:${recordId})`
+                  }).then(resp2 => {
+                    console.log(`LAYER 2 SEARCH RESPONSE FOR ${recordId} (after layer 1 error)`, resp2);
+                    const foundDuplicateLayer2 = resp2 && resp2.data && resp2.data.length > 0;
+                    console.log(`LAYER 2 DUPLICATE CHECK RESULT FOR ${recordId}`, { found: foundDuplicateLayer2 });
+                    
+                    if (foundDuplicateLayer2) {
+                      return { recordId, exists: true, data: resp2.data };
+                    }
+                    
+                    return { recordId, exists: false, data: [] };
+                  }).catch(err2 => {
+                    console.log(`LAYER 2 DUPLICATE CHECK ERROR FOR ${recordId}`, err2);
+                    return { recordId, exists: false, data: [] };
+                  });
+                });
+              });
+              
+              Promise.all(duplicateCheckPromises).then(function(duplicateResults) {
+                console.log('DUPLICATE CHECK COMPLETE', duplicateResults);
+                
+                function processDuplicateResults(duplicateResults) {
+                  console.log('PROCESSING DUPLICATE CHECK RESULTS', duplicateResults);
+            
+            // Extract existing record IDs and names from results
+            let existingRecordIds = [];
+            let existingRecordNames = {};
+            
+            duplicateResults.forEach(result => {
+              if (result.exists && result.data.length > 0) {
+                existingRecordIds.push(String(result.recordId));
+                const attendeeRecord = result.data[0];
+                existingRecordNames[result.recordId] = attendeeRecord.Name || result.recordId;
+                console.log('DUPLICATE FOUND', { recordId: result.recordId, name: existingRecordNames[result.recordId] });
+              }
+            });
+            
+            // Step 2: Filter out already-attending records based on duplicate check results
+            console.log('STEP 2 START - FILTERING BASED ON DUPLICATE CHECK', {
+              selectedRecords: selectedRecords.map(r => String(r)),
+              existingRecordIds: existingRecordIds.map(r => String(r))
+            });
+            
+            const recordsToAdd = selectedRecords.filter(recordId => !existingRecordIds.includes(String(recordId)));
+            const recordsSkipped = selectedRecords.filter(recordId => existingRecordIds.includes(String(recordId)));
+            
+            console.log('STEP 2 FILTERING COMPLETE', {
+              lookupFieldName: getLookupFieldForModule(currentModule),
+              totalSelected: selectedRecords.length,
+              toAdd: recordsToAdd.length,
+              skipped: recordsSkipped.length,
+              selectedRecords: selectedRecords.map(r => String(r)),
+              existingRecordIds: existingRecordIds.map(r => String(r)),
+              recordsToAdd: recordsToAdd.map(r => String(r)),
+              recordsSkipped: recordsSkipped.map(r => String(r))
+            });
+
+            if (recordsToAdd.length === 0) {
+              console.log('NO RECORDS TO ADD', 'All selected records are already attendees');
+              let recordType = currentConfig.pluralDisplayName.toLowerCase();
+              let skippedNames = recordsSkipped.map(id => existingRecordNames[id] || id).join(", ");
+              let errorMsg = `All selected ${recordType} are already attendees for this event.<br>
+                <span style="font-size:0.9em; margin-top:0.5em; display:block;">Already added: ${skippedNames}</span>`;
+              isSubmitting = false;
+              showAlert(errorMsg, "danger");
+              return;
+            }
+
+            // Fetch record details to get their Email & Phone
+            console.log('STEP 3 START', `Fetching ${recordsToAdd.length} record details from ${currentConfig.entity}`);
+            ZOHO.CRM.API.getRecord({
+              Entity: currentConfig.entity,
+              RecordID: recordsToAdd
+            }).then(function(recordResp) {
+              console.log('STEP 3 COMPLETE', `Record details received. Count: ${recordResp && recordResp.data ? recordResp.data.length : 0}`);
+              
+              if (recordResp && recordResp.data && recordResp.data.length > 0) {
+                // Get the correct lookup field name for Event_Attendees
+                const lookupFieldName = getLookupFieldForModule(currentModule);
+                
+                let attendeeRecords = recordResp.data.map(record => {
+                  // Create base attendee object
+                  let attendeeObj = {
+                    Name: getRecordName(record, currentConfig),
+                    Event: eventId,
+                    Unique_ID: `${eventName}-${getRecordPhone(record, currentConfig) || ""}`,
+                    Email: getRecordEmail(record, currentConfig),
+                    Phone_Number: getRecordPhone(record, currentConfig),
+                    Attendee_Type: "Prospect",
+                    Attendance_Status: "Pending"
+                  };
+                  
+                  // Add the appropriate lookup field based on module
+                  // CRITICAL: Lookup fields MUST be passed as objects with {id: recordId}
+                  attendeeObj[lookupFieldName] = { id: record.id };
+                  
+                  console.log(`SETTING LOOKUP FIELD [${lookupFieldName}]`, {
+                    fieldName: lookupFieldName,
+                    recordId: record.id,
+                    recordIdObject: { id: record.id },
+                    recordName: getRecordName(record, currentConfig)
+                  });
+                  
+                  return attendeeObj;
+                });
+                
+                console.log('ATTENDEE RECORDS PREPARED', {
+                  count: attendeeRecords.length,
+                  records: attendeeRecords.map(r => ({
+                    Name: r.Name,
+                    Email: r.Email,
+                    Phone: r.Phone_Number,
+                    [lookupFieldName]: r[lookupFieldName]
+                  }))
+                });
+
+                // Insert each record one by one (no redirect)
+                console.log('STEP 5 START', `Creating ${attendeeRecords.length} Event Attendee records`);
+                let createPromises = attendeeRecords.map((attendee, index) => {
+                  console.log(`CREATING ATTENDEE ${index + 1}/${attendeeRecords.length}`, {
+                    Name: attendee.Name,
+                    Email: attendee.Email,
+                    [lookupFieldName]: attendee[lookupFieldName]
+                  });
+                  return ZOHO.CRM.API.insertRecord({
+                    Entity: "Event_Attendees",
+                    APIData: attendee,
+                    Trigger: ["workflow"]
+                  }).then(resp => {
+                    console.log(`ATTENDEE ${index + 1} CREATION RESPONSE`, resp);
+                    return resp;
+                  });
+                });
+
+                Promise.all(createPromises)
+                  .then(function(responses){
+                    console.log('STEP 5 COMPLETE', `All creation requests completed. Responses: ${responses.length}`);
+                    console.log('CREATION RESPONSES SUMMARY', responses.map((r, i) => ({
+                      index: i,
+                      code: r.data ? r.data[0]?.code : 'NO_DATA',
+                      message: r.data ? r.data[0]?.message : 'NO_MESSAGE'
+                    })));
+                    
+                    let success = responses.every(resp => resp.data && resp.data[0] && resp.data[0].code === "SUCCESS");
+                    let msg = "";
+                    if (success) {
+                      msg = "🎉 Event Attendees created successfully!";
+                      console.log('CREATION SUCCESS', 'All records created successfully');
+                    } else {
+                      msg = "⚠️ Some records failed to create.";
+                      console.log('CREATION PARTIAL FAILURE', 'Some records failed during creation');
+                    }
+                    
+                    // If some records were skipped, show info
+                    if (recordsSkipped.length > 0) {
+                      let skippedNames = recordsSkipped.map(id => existingRecordNames[id] || id).join(", ");
+                      let recordType = currentConfig.pluralDisplayName.toLowerCase();
+                      msg += `<br><span style="color:#d32f2f;font-size:0.97em;">Skipped (already attendees): ${skippedNames}</span>`;
+                      console.log('SKIPPED RECORDS INFO', { count: recordsSkipped.length, names: skippedNames });
+                    }
+                    showAlert(msg, success ? "success" : "danger");
+                    
+                    // Reset submission flag
+                    isSubmitting = false;
+                    
+                    // Close the popup immediately after showing success message
+                    setTimeout(function() {
+                      hideAlert();
+                      try {
+                        if (window.ZOHO && ZOHO.CRM && ZOHO.CRM.UI && ZOHO.CRM.UI.Popup) {
+                          // Try closeReload first (modern Zoho method)
+                          if (typeof ZOHO.CRM.UI.Popup.closeReload === "function") {
+                            console.log('POPUP CLOSE', 'Calling ZOHO.CRM.UI.Popup.closeReload()');
+                            console.log('Calling ZOHO.CRM.UI.Popup.closeReload()');
+                            ZOHO.CRM.UI.Popup.closeReload();
+                          } else {
+                            // Fallback: close and let parent handle reload
+                            console.log('POPUP CLOSE', 'Calling ZOHO.CRM.UI.Popup.close()');
+                            console.log('closeReload not available, calling close()');
+                            ZOHO.CRM.UI.Popup.close();
+                          }
+                        } else {
+                          // Last resort: manual close and reload
+                          console.log('POPUP CLOSE', 'ZOHO SDK not available, using window.close()');
+                          console.log('ZOHO SDK not available, using window.close()');
+                          window.close();
+                        }
+                      } catch (err) {
+                        console.log('POPUP CLOSE ERROR', err);
+                        console.error('Error closing popup:', err);
+                        window.close();
+                      }
+                    }, 1500);
+                  })
+                  .catch(function(err){
+                    console.log('CREATION PROMISE ERROR', err);
+                    isSubmitting = false;
+                    showAlert("⚠️ Some records failed to create.", "danger");
+                  });
+              } else {
+                let recordType = currentConfig.displayName.toLowerCase();
+                console.log('STEP 3 FAILED', `Could not fetch ${recordType} details`);
+                isSubmitting = false;
+                showAlert(`Could not fetch ${recordType} details.`, "danger");
+              }
+            });
+                }
+                
+                processDuplicateResults(duplicateResults);
+              });
+            }
+          });
+        });
+
+        // Initialize Zoho Widget SDK and load data only after init
+        ZOHO.embeddedApp.on("PageLoad", function(data) {
+          console.log('PAGE LOAD EVENT', data);
+          
+          // Normalize EntityId to always be an array of ids
+          if (data && data.EntityId) {
+            if (Array.isArray(data.EntityId)) {
+              selectedRecords = data.EntityId;
+            } else if (typeof data.EntityId === 'string' || typeof data.EntityId === 'number') {
+              selectedRecords = [String(data.EntityId)];
+            } else {
+              selectedRecords = [];
+            }
+          } else {
+            selectedRecords = [];
+          }
+          
+          console.log('SELECTED RECORDS NORMALIZED', selectedRecords);
+          
+          // Try direct EntityName or Entity property first
+          const entityNameFromPayload = data && (data.EntityName || data.Entity);
+          if (entityNameFromPayload) {
+            currentModule = entityNameFromPayload;
+            currentConfig = moduleConfig[currentModule];
+            console.log('ENTITY NAME PROVIDED', { module: currentModule, configFound: !!currentConfig, source: data.EntityName ? 'EntityName' : 'Entity' });
+            
+            if (!currentConfig) {
+              // If module not in config, create a default config
+              currentConfig = {
+                entity: currentModule,
+                nameFields: ["Name", "Full_Name"],
+                emailField: "Email",
+                phoneField: "Phone",
+                relationshipField: currentModule.slice(0, -1), // Remove 's' from plural
+                displayName: currentModule.slice(0, -1),
+                pluralDisplayName: currentModule
+              };
+              console.log('DEFAULT CONFIG CREATED', currentModule);
+            }
+            updateUIText();
+            loadEvents();
+            return;
+          }
+
+          // If EntityName missing, attempt to guess module from first selected record
+          if (selectedRecords.length > 0) {
+            console.log('ENTITY NAME NOT PROVIDED', 'Attempting to detect module from selected record');
+            guessModuleFromRecord(selectedRecords[0]).then(function(result) {
+              if (result) {
+                currentModule = result.moduleName;
+                currentConfig = result.config;
+                console.log('MODULE DETECTION SUCCESS', currentModule);
+              } else {
+                console.log('MODULE DETECTION FAILED', 'Using generic fallback config');
+                console.warn('Could not detect module from record. Using generic fallback config.');
+                // fallback default config
+                currentConfig = {
+                  entity: 'Unknown',
+                  nameFields: ["Name", "Full_Name"],
+                  emailField: "Email",
+                  phoneField: "Phone",
+                  relationshipField: "Record",
+                  displayName: "Record",
+                  pluralDisplayName: "Records"
+                };
+              }
+              updateUIText();
+              loadEvents();
+            }).catch(function(err) {
+              console.log('MODULE DETECTION ERROR', err);
+              console.error('Module detection failed', err);
+              // Fallback: set a default config to avoid early exit on submit
+              currentConfig = {
+                entity: 'Unknown',
+                nameFields: ["Name", "Full_Name"],
+                emailField: "Email",
+                phoneField: "Phone",
+                relationshipField: "Record",
+                displayName: "Record",
+                pluralDisplayName: "Records"
+              };
+              updateUIText();
+              loadEvents();
+            });
+          } else {
+            // No selected records and no EntityName — fall back to default config
+            console.log('NO ENTITY NAME AND NO RECORDS', 'Using generic fallback config');
+            console.warn('No EntityName and no selected records. Using generic fallback config.');
+            currentConfig = {
+              entity: 'Unknown',
+              nameFields: ["Name", "Full_Name"],
+              emailField: "Email",
+              phoneField: "Phone",
+              relationshipField: "Record",
+              displayName: "Record",
+              pluralDisplayName: "Records"
+            };
+            updateUIText();
+            loadEvents();
+          }
+        });
+
+        ZOHO.embeddedApp.init().then(function() {
+          if (window.ZOHO && ZOHO.CRM && ZOHO.CRM.UI && ZOHO.CRM.UI.Resize) {
+            ZOHO.CRM.UI.Resize({height: 520, width: 500});
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
